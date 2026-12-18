@@ -9,8 +9,8 @@ Seluruh spesifikasi mengacu pada **SRS Memo v1.2**.
 | Deployment (Vercel) | https://0078-memo-pws.vercel.app |
 | Swagger UI | https://0078-memo-pws.vercel.app/api-docs |
 | OpenAPI JSON | https://0078-memo-pws.vercel.app/openapi.json |
-| ERD (Google Docs) | *(isi link)* |
-| Use Case Diagram (Google Docs) | *(isi link)* |
+| ERD (Google Docs) | https://docs.google.com/document/d/15Ilo5Rlo4sm6u8T3f9prdQ110Ewpcx9_l_eTHocoVDY/edit?usp=sharing |
+| Use Case Diagram (Google Docs) | https://docs.google.com/document/d/1vTgmo7jt0BxS2_WrhY4wDTtQBDw1VhuM9iZl3LW7c8Q/edit?usp=sharing |
 | Aplikasi Android | [`0078_memo`](https://github.com/dfamrln/0078_memo) |
 
 Repo ini adalah lanjutan dari [`0078_API_memo`](https://github.com/dfamrln/0078_API_memo). **Kontrak endpoint tidak diubah** (URL, nama field, format respons, kode status), sehingga aplikasi Android bisa diarahkan ke backend ini tanpa perubahan. Kesamaan respons dicek dengan menjalankan backend lama dan baru pada skenario yang sama (88 request).
@@ -53,75 +53,13 @@ Node.js, Express.js 5, Sequelize 6, PostgreSQL (Supabase), jsonwebtoken, bcrypt,
 └── tests/                  # tes Swagger dan tes integrasi
 ```
 
+## Use Case Diagram
+
+![Use Case Diagram](docs/use-case.png)
+
 ## Basis Data
 
-```mermaid
-erDiagram
-    users ||--o{ catatan : memiliki
-    users ||--o{ label : memiliki
-    users ||--o{ template_catatan : memiliki
-    users ||--o{ refresh_tokens : memiliki
-    catatan ||--o{ checklist_item : berisi
-    catatan ||--o{ pengingat : memiliki
-    catatan ||--o{ catatan_label : ""
-    label ||--o{ catatan_label : ""
-    users {
-        int id PK
-        varchar nama
-        varchar email UK
-        text password_hash
-        text pin_hash
-        varchar role
-    }
-    catatan {
-        int id PK
-        int user_id FK
-        varchar judul
-        text isi
-        varchar tipe
-        boolean is_pinned
-        boolean is_archived
-        boolean is_locked
-        timestamp deleted_at
-    }
-    label {
-        int id PK
-        int user_id FK
-        varchar nama
-        varchar warna
-    }
-    catatan_label {
-        int catatan_id PK
-        int label_id PK
-    }
-    checklist_item {
-        int id PK
-        int catatan_id FK
-        varchar teks
-        boolean is_checked
-        int urutan
-    }
-    pengingat {
-        int id PK
-        int catatan_id FK
-        timestamptz waktu_pengingat
-        varchar keterangan
-        boolean is_active
-    }
-    template_catatan {
-        int id PK
-        int user_id FK
-        varchar nama_template
-        varchar judul_default
-        text isi_default
-    }
-    refresh_tokens {
-        int id PK
-        int user_id FK
-        text token_hash
-        timestamp expires_at
-    }
-```
+![ERD](docs/erd.png)
 
 Semua foreign key `ON DELETE CASCADE`. RLS Supabase diaktifkan tanpa policy agar tabel tidak bisa dibaca lewat API publik Supabase.
 
