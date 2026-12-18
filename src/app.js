@@ -1,10 +1,15 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const { sequelize } = require('./models');
 const { ok, fail } = require('./utils/response');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
+// Vercel berada di depan proxy: IP asli klien dibaca dari X-Forwarded-For (untuk rate limit)
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use(helmet());
 app.use(cors());
 app.use(express.json());
 
