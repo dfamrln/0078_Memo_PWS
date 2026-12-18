@@ -1,8 +1,9 @@
 const router = require('express').Router();
 const { requireAuth } = require('../middleware/auth');
+const { authorize } = require('../middleware/role');
 const label = require('../controllers/labelController');
 
-router.use(requireAuth);
+router.use(requireAuth, authorize('user'));
 router.get('/', label.list);
 router.post('/', label.create);
 router.put('/:id', label.update);
