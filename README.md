@@ -6,9 +6,9 @@ Seluruh spesifikasi mengacu pada **SRS Memo v1.2**.
 
 | | |
 | :--- | :--- |
-| Deployment (Vercel) | `https://<nama-project>.vercel.app` *(isi setelah deploy)* |
-| Swagger UI | `https://<nama-project>.vercel.app/api-docs` |
-| OpenAPI JSON | `https://<nama-project>.vercel.app/openapi.json` |
+| Deployment (Vercel) | https://0078-memo-pws.vercel.app |
+| Swagger UI | https://0078-memo-pws.vercel.app/api-docs |
+| OpenAPI JSON | https://0078-memo-pws.vercel.app/openapi.json |
 | ERD (Google Docs) | *(isi link)* |
 | Use Case Diagram (Google Docs) | *(isi link)* |
 | Aplikasi Android | [`0078_memo`](https://github.com/dfamrln/0078_memo) |
