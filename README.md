@@ -9,8 +9,8 @@ Seluruh spesifikasi mengacu pada **SRS Memo v1.2**.
 | Deployment (Vercel) | https://0078-memo-pws.vercel.app |
 | Swagger UI | https://0078-memo-pws.vercel.app/api-docs |
 | OpenAPI JSON | https://0078-memo-pws.vercel.app/openapi.json |
-| ERD (Google Docs) | https://docs.google.com/document/d/15Ilo5Rlo4sm6u8T3f9prdQ110Ewpcx9_l_eTHocoVDY/edit?usp=sharing |
-| Use Case Diagram (Google Docs) | https://docs.google.com/document/d/1vTgmo7jt0BxS2_WrhY4wDTtQBDw1VhuM9iZl3LW7c8Q/edit?usp=sharing |
+| ERD (Google Docs) | https://docs.google.com/document/d/19SfhMqpog2W4hlwZkotoZqA_lX7ZhL_qkVpAWhCVSwo/edit?usp=sharing |
+| Use Case Diagram (Google Docs) | https://docs.google.com/document/d/1WHNzLnJ4y5OCx_pvcH_DOnHcTnjG0ZrV-eSTFP8Q7Zo/edit?usp=sharing |
 | Aplikasi Android | [`0078_memo`](https://github.com/dfamrln/0078_memo) |
 
 Repo ini adalah lanjutan dari [`0078_API_memo`](https://github.com/dfamrln/0078_API_memo). **Kontrak endpoint tidak diubah** (URL, nama field, format respons, kode status), sehingga aplikasi Android bisa diarahkan ke backend ini tanpa perubahan. Kesamaan respons dicek dengan menjalankan backend lama dan baru pada skenario yang sama (88 request).
