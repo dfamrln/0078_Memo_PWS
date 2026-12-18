@@ -21,6 +21,7 @@ app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/catatan', require('./routes/catatanRoutes'));
 app.use('/api/label', require('./routes/labelRoutes'));
 app.use('/api/checklist', require('./routes/checklistRoutes'));
+app.use('/api/pengingat', require('./routes/pengingatRoutes'));
 
 app.use(notFound);
 app.use(errorHandler);
