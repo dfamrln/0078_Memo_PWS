@@ -9,6 +9,11 @@ const app = express();
 // Vercel berada di depan proxy: IP asli klien dibaca dari X-Forwarded-For (untuk rate limit)
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+
+// Dokumentasi dipasang sebelum helmet: Swagger UI memuat script dari CDN dan script inline,
+// yang akan diblokir oleh Content-Security-Policy bawaan helmet.
+app.use(require('./docs/swagger'));
+
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
