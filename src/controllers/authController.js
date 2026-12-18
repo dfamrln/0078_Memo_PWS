@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const pool = require('../config/db');
+const { Op } = require('sequelize');
+const { User, RefreshToken } = require('../models');
 const { ok, fail } = require('../utils/response');
 const { isBlank, isEmail } = require('../utils/validate');
 const {
@@ -26,20 +27,21 @@ async function register(req, res) {
   if (Object.keys(errors).length) return fail(res, 400, 'Data tidak valid', errors);
 
   const emailNorm = email.trim().toLowerCase();
-  const exists = await pool.query('SELECT 1 FROM users WHERE email = $1', [emailNorm]);
-  if (exists.rowCount) {
+  const exists = await User.findOne({ where: { email: emailNorm }, attributes: ['id'] });
+  if (exists) {
     return fail(res, 409, 'Email sudah terdaftar', { email: 'Email sudah terdaftar' });
   }
 
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
   // role tidak diterima dari klien: selalu memakai nilai bawaan 'user'
-  const { rows } = await pool.query(
-    `INSERT INTO users (nama, email, password_hash)
-     VALUES ($1, $2, $3)
-     RETURNING id, nama, email, role, created_at`,
-    [nama.trim(), emailNorm, passwordHash]
+  const user = await User.create({ nama: nama.trim(), email: emailNorm, password_hash: passwordHash });
+  const { id, role, created_at: createdAt } = user.get({ plain: true });
+  return ok(
+    res,
+    'Registrasi berhasil, silakan login',
+    { id, nama: user.nama, email: user.email, role, created_at: createdAt },
+    201
   );
-  return ok(res, 'Registrasi berhasil, silakan login', rows[0], 201);
 }
 
 // POST /api/auth/login  (REQ-AUTH-4, REQ-AUTH-5)
@@ -48,20 +50,21 @@ async function login(req, res) {
   if (isBlank(email) || typeof password !== 'string' || password === '') {
     return fail(res, 400, 'Email dan password wajib diisi');
   }
-  const { rows } = await pool.query(
-    'SELECT id, nama, email, role, password_hash, pin_hash FROM users WHERE email = $1',
-    [email.trim().toLowerCase()]
-  );
-  const user = rows[0];
+  const user = await User.findOne({
+    where: { email: email.trim().toLowerCase() },
+    attributes: ['id', 'nama', 'email', 'role', 'password_hash', 'pin_hash'],
+    raw: true,
+  });
   const valid = user ? await bcrypt.compare(password, user.password_hash) : false;
   if (!valid) return fail(res, 401, 'Email atau password salah');
 
   const accessToken = signAccessToken(user);
   const refreshToken = signRefreshToken(user);
-  await pool.query(
-    'INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)',
-    [user.id, hashToken(refreshToken), refreshExpiryDate()]
-  );
+  await RefreshToken.create({
+    user_id: user.id,
+    token_hash: hashToken(refreshToken),
+    expires_at: refreshExpiryDate(),
+  });
 
   return ok(res, 'Login berhasil', {
     accessToken,
@@ -88,41 +91,38 @@ async function refresh(req, res) {
     return fail(res, 401, 'Refresh token tidak valid atau sudah kedaluwarsa');
   }
 
-  const { rows } = await pool.query(
-    `SELECT u.id, u.role
-       FROM refresh_tokens rt JOIN users u ON u.id = rt.user_id
-      WHERE rt.token_hash = $1 AND rt.user_id = $2 AND rt.expires_at > NOW()`,
-    [hashToken(refreshToken), Number(payload.sub)]
-  );
-  if (!rows.length) return fail(res, 401, 'Refresh token tidak valid atau sudah dicabut');
+  const stored = await RefreshToken.findOne({
+    where: {
+      token_hash: hashToken(refreshToken),
+      user_id: Number(payload.sub),
+      expires_at: { [Op.gt]: new Date() },
+    },
+    include: [{ model: User, attributes: ['id', 'role'] }],
+  });
+  if (!stored || !stored.User) return fail(res, 401, 'Refresh token tidak valid atau sudah dicabut');
 
-  return ok(res, 'Token diperbarui', { accessToken: signAccessToken(rows[0]) });
+  return ok(res, 'Token diperbarui', { accessToken: signAccessToken(stored.User) });
 }
 
 // POST /api/auth/logout  (REQ-AUTH-8)
 async function logout(req, res) {
   const { refreshToken } = req.body || {};
   if (!isBlank(refreshToken)) {
-    await pool.query('DELETE FROM refresh_tokens WHERE token_hash = $1 AND user_id = $2', [
-      hashToken(refreshToken),
-      req.user.id,
-    ]);
+    await RefreshToken.destroy({ where: { token_hash: hashToken(refreshToken), user_id: req.user.id } });
   }
   // sekalian bersihkan token kedaluwarsa milik user ini
-  await pool.query('DELETE FROM refresh_tokens WHERE user_id = $1 AND expires_at <= NOW()', [
-    req.user.id,
-  ]);
+  await RefreshToken.destroy({ where: { user_id: req.user.id, expires_at: { [Op.lte]: new Date() } } });
   return ok(res, 'Logout berhasil');
 }
 
 // GET /api/auth/me
 async function me(req, res) {
-  const { rows } = await pool.query(
-    'SELECT id, nama, email, role, pin_hash, created_at FROM users WHERE id = $1',
-    [req.user.id]
-  );
-  if (!rows.length) return fail(res, 401, 'Akun tidak ditemukan');
-  const { pin_hash: pinHash, ...user } = rows[0];
+  const row = await User.findByPk(req.user.id, {
+    attributes: ['id', 'nama', 'email', 'role', 'pin_hash', 'created_at'],
+    raw: true,
+  });
+  if (!row) return fail(res, 401, 'Akun tidak ditemukan');
+  const { pin_hash: pinHash, ...user } = row;
   return ok(res, 'Data akun', { ...user, hasPin: pinHash !== null });
 }
 
