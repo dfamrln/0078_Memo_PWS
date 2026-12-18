@@ -1,5 +1,5 @@
 const { DataTypes } = require('sequelize');
-const sequelize = require('../config/database');
+const sequelize = require('../config/db');
 
 // Skema tabel dibuat dari database/schema.sql (sama dengan aplikasi Android),
 // jadi model tidak memakai sync() agar struktur tabel tidak diubah oleh Sequelize.

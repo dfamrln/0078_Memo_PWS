@@ -1,6 +1,6 @@
 const express = require('express');
 const cors = require('cors');
-const pool = require('./config/db');
+const { sequelize } = require('./models');
 const { ok, fail } = require('./utils/response');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
@@ -10,7 +10,7 @@ app.use(express.json());
 
 app.get('/api/health', async (req, res) => {
   try {
-    await pool.query('SELECT 1');
+    await sequelize.authenticate();
     return ok(res, 'API Memo & Supabase PostgreSQL terhubung');
   } catch (err) {
     return fail(res, 500, 'Gagal terhubung ke database');
