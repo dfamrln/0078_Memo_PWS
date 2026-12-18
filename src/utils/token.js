@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 
 const ACCESS_EXPIRES = '15m'; // REQ-AUTH-4
 const REFRESH_DAYS = 7; // REQ-AUTH-4
+const UNLOCK_EXPIRES = '5m'; // REQ-LOCK-7
 
 function signAccessToken(user) {
   return jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_ACCESS_SECRET, {
@@ -19,6 +20,13 @@ function signRefreshToken(user) {
   );
 }
 
+// Token buka kunci catatan, dibaca oleh utils/unlock.js lewat header X-Unlock-Token
+function signUnlockToken(userId) {
+  return jwt.sign({ sub: userId, scope: 'unlock' }, process.env.JWT_ACCESS_SECRET, {
+    expiresIn: UNLOCK_EXPIRES,
+  });
+}
+
 // Refresh token disimpan di database dalam bentuk hash, bukan teks asli
 function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -28,4 +36,4 @@ function refreshExpiryDate() {
   return new Date(Date.now() + REFRESH_DAYS * 24 * 60 * 60 * 1000);
 }
 
-module.exports = { signAccessToken, signRefreshToken, hashToken, refreshExpiryDate };
+module.exports = { signAccessToken, signRefreshToken, signUnlockToken, hashToken, refreshExpiryDate };
