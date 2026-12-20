@@ -109,11 +109,15 @@ test.describe('Memo API dengan database', opts, () => {
     let r = await call('POST', `/api/catatan/${cid}/checklist`, { teks: 'Dua' }, { token: tok.a });
     assert.equal(r.status, 201);
     assert.equal(r.body.data.urutan, 1);
+    assert.equal(r.body.data.catatan_id, cid);
     const itemId = r.body.data.id;
     r = await call('PUT', `/api/checklist/${itemId}`, { is_checked: true }, { token: tok.a });
     assert.equal(r.body.data.is_checked, true);
     r = await call('GET', `/api/catatan/${cid}/checklist?search=dua`, undefined, { token: tok.a });
     assert.equal(r.body.data.length, 1);
+    r = await call('GET', '/api/catatan', undefined, { token: tok.a });
+    const ringkas = r.body.data.find((c) => c.id === cid);
+    assert.deepEqual([ringkas.jumlah_item, ringkas.item_selesai], [2, 1], 'ringkasan "1 dari 2 selesai"');
     r = await call('PUT', `/api/checklist/${itemId}`, { teks: 'x' }, { token: tok.b });
     assert.equal(r.status, 404);
     const teks = await call('POST', '/api/catatan', { judul: 'Teks' }, { token: tok.a });
@@ -149,18 +153,29 @@ test.describe('Memo API dengan database', opts, () => {
     let r = await call('POST', '/api/pin', { pin: '12ab' }, { token: tok.a });
     assert.equal(r.status, 400);
     r = await call('POST', '/api/pin', { pin: '1234' }, { token: tok.a });
-    assert.equal(r.status, 200);
+    assert.equal(r.status, 201, 'membuat PIN dijawab 201');
     r = await call('PATCH', `/api/catatan/${cid}/status`, { aksi: 'kunci' }, { token: tok.a });
     assert.equal(r.status, 200);
     r = await call('GET', `/api/catatan/${cid}`, undefined, { token: tok.a });
     assert.equal(r.body.data.terkunci, true);
     assert.equal(r.body.data.isi, null);
-    r = await call('POST', '/api/pin/verify', { pin: '0000' }, { token: tok.a });
-    assert.equal(r.status, 400, 'PIN salah dijawab 400, bukan 401');
     r = await call('POST', '/api/pin/verify', { pin: '1234' }, { token: tok.a });
+    assert.equal(r.status, 400, 'catatan_id wajib');
+    r = await call('POST', '/api/pin/verify', { pin: '0000', catatan_id: cid }, { token: tok.a });
+    assert.equal(r.status, 400, 'PIN salah dijawab 400, bukan 401');
+    assert.deepEqual(r.body.data, { pin: 'PIN salah' });
+    r = await call('POST', '/api/pin/verify', { pin: '1234', catatan_id: cid }, { token: tok.a });
     const unlock = r.body.data.unlockToken;
     r = await call('GET', `/api/catatan/${cid}`, undefined, { token: tok.a, unlock });
     assert.equal(r.body.data.isi, 'isi rahasia');
+
+    // token hanya berlaku untuk catatan yang diverifikasi
+    const lain = await call('POST', '/api/catatan', { judul: 'Rahasia 2', isi: 'lain', is_locked: true }, { token: tok.a });
+    r = await call('GET', `/api/catatan/${lain.body.data.id}`, undefined, { token: tok.a, unlock });
+    assert.equal(r.body.data.terkunci, true, 'token catatan A tidak membuka catatan B');
+    r = await call('GET', '/api/catatan', undefined, { token: tok.a });
+    const ringkas = r.body.data.find((c) => c.id === cid);
+    assert.equal(ringkas.jumlah_item, null, 'ringkasan checklist disembunyikan untuk catatan terkunci');
     r = await call('GET', `/api/catatan/${cid}`, undefined, { token: tok.b, unlock });
     assert.equal(r.status, 404);
     r = await call('POST', '/api/pin', { pin_lama: '1234', pin: '567890' }, { token: tok.a });
