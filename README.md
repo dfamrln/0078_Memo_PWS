@@ -66,7 +66,7 @@ Semua foreign key `ON DELETE CASCADE`. RLS Supabase diaktifkan tanpa policy agar
 ## Daftar Endpoint
 
 Prefix `/api`. Semua endpoint selain `health`, `register`, `login`, dan `refresh` wajib header `Authorization: Bearer <accessToken>`.
-Data milik pengguna lain dijawab **404**. Catatan terkunci dibuka dengan header `X-Unlock-Token` dari `POST /api/pin/verify`.
+Data milik pengguna lain dijawab **404**. Catatan terkunci dibuka dengan header `X-Unlock-Token` dari `POST /api/pin/verify`; token hanya berlaku untuk catatan yang diverifikasi.
 
 | Metode | Endpoint | Fungsi |
 | :--- | :--- | :--- |
@@ -86,7 +86,7 @@ Data milik pengguna lain dijawab **404**. Catatan terkunci dibuka dengan header 
 | GET / POST | `/pengingat` | Daftar (`search`) dan buat pengingat |
 | PUT / DELETE | `/pengingat/:id` | Ubah dan hapus pengingat |
 | POST | `/pin` | Buat atau ubah PIN |
-| POST | `/pin/verify` | Verifikasi PIN, dapat unlock token 5 menit |
+| POST | `/pin/verify` | Verifikasi PIN untuk satu catatan (`catatan_id` wajib), dapat unlock token 5 menit |
 | POST | `/pin/reset` | Reset PIN dengan password akun |
 | GET / POST | `/template` | Daftar (`search`) dan buat template |
 | GET / PUT / DELETE | `/template/:id` | Detail, ubah, hapus template |
@@ -123,7 +123,7 @@ npm test
 
 1. `POST /auth/register`, lalu `POST /auth/login`. Salin `accessToken`.
 2. Klik **Authorize**, tempel token di `bearerAuth` (tanpa awalan `Bearer`).
-3. Untuk catatan terkunci: `POST /pin`, `POST /pin/verify`, lalu tempel `unlockToken` di `unlockToken` pada **Authorize**.
+3. Untuk catatan terkunci: `POST /pin`, lalu `POST /pin/verify` dengan `pin` dan `catatan_id`, lalu tempel `unlockToken` di `unlockToken` pada **Authorize**. Token hanya membuka catatan itu.
 
 ## Deployment Vercel + Supabase
 
@@ -153,4 +153,5 @@ Entry point Vercel adalah `src/app.js` yang meng-export app Express.
 * Middleware role, `helmet`, rate limit login dan PIN.
 * Dokumentasi Swagger/OpenAPI di `/api-docs`.
 * Tes otomatis dan skrip `npm run db:init`.
-* Persiapan deployment Vercel + Supabase.
+* Deployment Vercel + Supabase (region Singapore), dokumentasi ERD dan Use Case.
+* Menyesuaikan dengan Spesifikasi API v2: verifikasi PIN per catatan (`catatan_id`), `jumlah_item` dan `item_selesai` di daftar catatan, `lampiran` hanya berubah jika dikirim, respons checklist dan PIN disamakan dengan backend aplikasi Android, koneksi database dengan keep-alive dan coba ulang.
