@@ -20,9 +20,9 @@ function signRefreshToken(user) {
   );
 }
 
-// Token buka kunci catatan, dibaca oleh utils/unlock.js lewat header X-Unlock-Token
-function signUnlockToken(userId) {
-  return jwt.sign({ sub: userId, scope: 'unlock' }, process.env.JWT_ACCESS_SECRET, {
+// Token buka kunci untuk SATU catatan (cid), dibaca oleh utils/unlock.js lewat header X-Unlock-Token
+function signUnlockToken(userId, catatanId) {
+  return jwt.sign({ sub: userId, scope: 'unlock', cid: catatanId }, process.env.JWT_ACCESS_SECRET, {
     expiresIn: UNLOCK_EXPIRES,
   });
 }
