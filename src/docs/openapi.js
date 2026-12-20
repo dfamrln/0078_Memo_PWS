@@ -162,16 +162,28 @@ const schemas = {
       is_locked: { type: 'boolean' },
       ada_lampiran: { type: 'boolean' },
       ada_pengingat: { type: 'boolean' },
+      jumlah_item: { type: 'integer', nullable: true, example: 5, description: 'Jumlah item checklist; null jika terkunci' },
+      item_selesai: { type: 'integer', nullable: true, example: 2, description: 'Item yang sudah dicentang; null jika terkunci' },
       deleted_at: { ...ts, nullable: true },
       created_at: ts,
       updated_at: ts,
       label: arrayOf(ref('LabelRingkas')),
     },
   },
+  ChecklistItemRingkas: {
+    type: 'object',
+    properties: {
+      id: { type: 'integer', example: 1 },
+      teks: { type: 'string', example: 'Kopi' },
+      is_checked: { type: 'boolean', example: false },
+      urutan: { type: 'integer', example: 0 },
+    },
+  },
   ChecklistItem: {
     type: 'object',
     properties: {
       id: { type: 'integer', example: 1 },
+      catatan_id: { type: 'integer', example: 3 },
       teks: { type: 'string', example: 'Kopi' },
       is_checked: { type: 'boolean', example: false },
       urutan: { type: 'integer', example: 0 },
@@ -203,7 +215,7 @@ const schemas = {
       terkunci: { type: 'boolean', description: 'true jika catatan terkunci dan X-Unlock-Token tidak valid' },
       isi: { type: 'string', nullable: true },
       lampiran: { type: 'string', nullable: true, description: 'Nama file foto di penyimpanan HP' },
-      checklist: arrayOf(ref('ChecklistItem')),
+      checklist: arrayOf(ref('ChecklistItemRingkas')),
       pengingat: arrayOf(ref('PengingatRingkas')),
     },
   },
@@ -302,8 +314,11 @@ const schemas = {
   },
   PinVerify: {
     type: 'object',
-    required: ['pin'],
-    properties: { pin: { type: 'string', example: '1234' } },
+    required: ['pin', 'catatan_id'],
+    properties: {
+      pin: { type: 'string', example: '1234' },
+      catatan_id: { type: 'integer', example: 5, description: 'Catatan terkunci yang akan dibuka' },
+    },
   },
   PinReset: {
     type: 'object',
@@ -420,7 +435,7 @@ const paths = {
       responses: { 200: success('Detail catatan', ref('CatatanDetail')), ...err(404, ...USER_ERRORS) },
     }),
     put: op('Catatan', 'Ubah catatan', {
-      description: 'Catatan di Sampah dijawab 404. Catatan terkunci butuh `X-Unlock-Token`.',
+      description: 'Catatan di Sampah dijawab 404. Catatan terkunci butuh `X-Unlock-Token`. `lampiran` hanya berubah jika dikirim (`null` menghapus).',
       security: BEARER_UNLOCK,
       requestBody: body(ref('CatatanUpdate')),
       responses: { 200: success('Catatan berhasil diperbarui', ref('IdData')), ...err(400, 404, ...USER_ERRORS) },
@@ -462,7 +477,7 @@ const paths = {
       responses: { 200: success('Daftar item checklist', arrayOf(ref('ChecklistItem'))), ...err(400, 404, ...USER_ERRORS) },
     }),
     post: op('Checklist', 'Tambah item checklist', {
-      description: 'Hanya untuk catatan bertipe `checklist` yang tidak di Sampah. Item ditambahkan di urutan terakhir.',
+      description: 'Hanya untuk catatan bertipe `checklist` yang tidak di Sampah. Item ditambahkan di urutan terakhir. Catatan terkunci butuh `X-Unlock-Token` untuk catatan ini.',
       security: BEARER_UNLOCK,
       requestBody: body(ref('ChecklistInput')),
       responses: { 201: success('Item checklist ditambahkan', ref('ChecklistItem')), ...err(400, 404, ...USER_ERRORS) },
@@ -538,24 +553,27 @@ const paths = {
   // ---------------- PIN ----------------
   '/pin': {
     post: op('PIN', 'Buat atau ubah PIN', {
-      description: 'PIN 4-6 digit angka, disimpan sebagai hash bcrypt. Untuk mengubah PIN kirim juga `pin_lama`.',
+      description:
+        'PIN 4-6 digit angka, disimpan sebagai hash bcrypt. Membuat PIN dijawab 201; mengubah PIN (kirim juga `pin_lama`) dijawab 200.',
       security: BEARER,
       requestBody: body(ref('PinRequest'), { pin: '1234' }),
       responses: {
-        200: success('PIN berhasil dibuat atau diubah', { type: 'object', properties: { hasPin: { type: 'boolean', example: true } } }),
+        201: success('PIN berhasil dibuat', { type: 'object', properties: { hasPin: { type: 'boolean', example: true } } }),
+        200: success('PIN berhasil diubah', { type: 'object', properties: { hasPin: { type: 'boolean', example: true } } }),
         ...err(400, ...USER_ERRORS),
       },
     }),
   },
   '/pin/verify': {
-    post: op('PIN', 'Verifikasi PIN, mendapat unlock token 5 menit', {
+    post: op('PIN', 'Verifikasi PIN untuk satu catatan, mendapat unlock token 5 menit', {
       description:
-        'PIN salah dijawab 400 (bukan 401). Salin `unlockToken` ke **Authorize > unlockToken** untuk membuka catatan terkunci. Dibatasi 5 percobaan per 5 menit.',
+        '`catatan_id` wajib. Token hanya membuka catatan tersebut (detail, ubah, item checklist, `buka_kunci`). ' +
+        'PIN salah dijawab 400 (bukan 401). Salin `unlockToken` ke **Authorize > unlockToken**. Dibatasi 5 percobaan per 5 menit.',
       security: BEARER,
       requestBody: body(ref('PinVerify')),
       responses: {
         200: success('PIN benar', { type: 'object', properties: { unlockToken: { type: 'string' } } }),
-        ...err(400, 429, ...USER_ERRORS),
+        ...err(400, 404, 429, ...USER_ERRORS),
       },
     }),
   },
@@ -612,7 +630,7 @@ module.exports = {
       '**Cara mencoba:** daftar lewat `POST /auth/register`, login lewat `POST /auth/login`, salin `accessToken`, ' +
       'lalu klik **Authorize** dan tempel ke `bearerAuth` (tanpa awalan `Bearer`). Access token berlaku 15 menit; ' +
       'perbarui lewat `POST /auth/refresh`.\n\n' +
-      'Data milik pengguna lain dijawab **404**. Catatan terkunci dibuka dengan `X-Unlock-Token` dari `POST /pin/verify`.',
+      'Data milik pengguna lain dijawab **404**. Catatan terkunci dibuka dengan `X-Unlock-Token` dari `POST /pin/verify`; token hanya berlaku untuk catatan yang diverifikasi.',
   },
   servers: [{ url: '/api', description: 'Server aktif (localhost atau Vercel)' }],
   tags: [
@@ -632,7 +650,7 @@ module.exports = {
         type: 'apiKey',
         in: 'header',
         name: 'X-Unlock-Token',
-        description: 'Unlock token 5 menit dari POST /pin/verify, untuk catatan terkunci',
+        description: 'Unlock token 5 menit dari POST /pin/verify, hanya untuk satu catatan terkunci',
       },
     },
     schemas,
