@@ -23,6 +23,17 @@ const LIST_ATTRIBUTES = [
     literal('EXISTS (SELECT 1 FROM pengingat p WHERE p.catatan_id = "Catatan"."id" AND p.is_active)'),
     'ada_pengingat',
   ],
+  // REQ-CHK-3: ringkasan "2 dari 5 selesai" (disembunyikan untuk catatan terkunci)
+  [
+    literal(`CASE WHEN "Catatan"."is_locked" THEN NULL ELSE
+      (SELECT COUNT(*)::int FROM checklist_item ci WHERE ci.catatan_id = "Catatan"."id") END`),
+    'jumlah_item',
+  ],
+  [
+    literal(`CASE WHEN "Catatan"."is_locked" THEN NULL ELSE
+      (SELECT COUNT(*)::int FROM checklist_item ci WHERE ci.catatan_id = "Catatan"."id" AND ci.is_checked) END`),
+    'item_selesai',
+  ],
   'deleted_at',
   'created_at',
   'updated_at',
@@ -161,7 +172,7 @@ async function detail(req, res) {
   };
 
   // Catatan terkunci: isi hanya dikirim jika PIN sudah diverifikasi server
-  if (c.is_locked && !isUnlocked(req)) {
+  if (c.is_locked && !isUnlocked(req, id)) {
     return ok(res, 'Catatan terkunci, verifikasi PIN untuk membuka', {
       ...base, terkunci: true, isi: null, lampiran: null, checklist: [], pengingat: [],
     });
@@ -251,7 +262,7 @@ async function update(req, res) {
       await t.rollback();
       return fail(res, 404, 'Catatan tidak ditemukan');
     }
-    if (c.is_locked && !isUnlocked(req)) {
+    if (c.is_locked && !isUnlocked(req, id)) {
       await t.rollback();
       return fail(res, 400, 'Catatan terkunci, verifikasi PIN terlebih dahulu');
     }
@@ -259,17 +270,16 @@ async function update(req, res) {
       await t.rollback();
       return fail(res, 400, 'Data tidak valid', { label_ids: 'Label tidak ditemukan' });
     }
-    await Catatan.update(
-      {
-        judul: body.judul.trim(),
-        isi: body.isi ?? null,
-        tipe: body.tipe ?? c.tipe,
-        warna: body.warna ?? c.warna,
-        lampiran: body.lampiran ?? null,
-        updated_at: NOW,
-      },
-      { where: { id }, transaction: t }
-    );
+    const values = {
+      judul: body.judul.trim(),
+      isi: body.isi ?? null,
+      tipe: body.tipe ?? c.tipe,
+      warna: body.warna ?? c.warna,
+      updated_at: NOW,
+    };
+    // lampiran hanya diubah jika dikirim (null = hapus lampiran), agar tidak terhapus tanpa sengaja
+    if (Object.prototype.hasOwnProperty.call(body, 'lampiran')) values.lampiran = body.lampiran ?? null;
+    await Catatan.update(values, { where: { id }, transaction: t });
     if (body.label_ids !== undefined) await setLabels(id, body.label_ids, t);
     await t.commit();
     return ok(res, 'Catatan berhasil diperbarui', { id });
@@ -307,7 +317,7 @@ async function updateStatus(req, res) {
   if (aksi === 'kunci' && !(await hasPin(req.user.id))) {
     return fail(res, 400, 'Buat PIN terlebih dahulu sebelum mengunci catatan');
   }
-  if (aksi === 'buka_kunci' && !isUnlocked(req)) {
+  if (aksi === 'buka_kunci' && !isUnlocked(req, id)) {
     return fail(res, 400, 'Verifikasi PIN diperlukan untuk membuka kunci permanen');
   }
 
