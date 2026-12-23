@@ -17,6 +17,7 @@ const ROUTES = {
   '/pengingat': require('../src/routes/pengingatRoutes'),
   '/pin': require('../src/routes/pinRoutes'),
   '/template': require('../src/routes/templateRoutes'),
+  '/chat': require('../src/routes/chatRoutes'),
 };
 
 function routerOperations() {
@@ -49,7 +50,7 @@ async function withServer(fn) {
 
 test('setiap route terdokumentasi di OpenAPI dan sebaliknya', () => {
   assert.deepEqual(documentedOperations(), routerOperations());
-  assert.equal(documentedOperations().length, 32);
+  assert.equal(documentedOperations().length, 33);
 });
 
 test('semua $ref mengarah ke schema yang ada', () => {
@@ -74,6 +75,10 @@ test('endpoint publik tanpa security, endpoint lain wajib bearerAuth', () => {
 
 test('Swagger UI, OpenAPI JSON, 401 tanpa token, 403 role lain, 404 endpoint', async () => {
   await withServer(async (base) => {
+    const halamanChat = await fetch(base + '/chat.html');
+    assert.equal(halamanChat.status, 200);
+    assert.match(await halamanChat.text(), /Asisten Memo/);
+
     const docs = await fetch(base + '/api-docs');
     assert.equal(docs.status, 200);
     assert.match(await docs.text(), /SwaggerUIBundle/);
