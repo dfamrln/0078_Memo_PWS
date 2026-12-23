@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asisten Memo</title>
+  <link rel="stylesheet" href="/chat.css">
+</head>
+<body>
+  <!-- Masuk -->
+  <main id="layar-masuk" class="masuk" hidden>
+    <form id="form-masuk" class="kartu-masuk" novalidate>
+      <h1>Asisten Memo</h1>
+      <p class="sub">Tanya apa saja tentang catatanmu. Masuk dengan akun Memo yang sama dengan aplikasi.</p>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <p id="galat-masuk" class="galat" role="alert" hidden></p>
+      <button type="submit" class="tombol-utama">Masuk</button>
+      <p class="catatan-kecil">Belum punya akun? Daftar lewat aplikasi Memo atau <a href="/api-docs">Swagger</a>.</p>
+    </form>
+  </main>
+
+  <!-- Chat -->
+  <div id="layar-chat" class="ruang" hidden>
+    <aside class="laci" aria-labelledby="judul-laci">
+      <header class="laci-kepala">
+        <h2 id="judul-laci">Catatan yang dibaca asisten</h2>
+        <p id="ringkas-laci" class="sub"></p>
+      </header>
+      <ul id="daftar-catatan" class="daftar-catatan"></ul>
+      <footer class="laci-kaki">
+        <span id="nama-user"></span>
+        <button id="tombol-keluar" type="button" class="tombol-teks">Keluar</button>
+      </footer>
+    </aside>
+
+    <main class="obrolan">
+      <header class="obrolan-kepala">
+        <h1>Asisten Memo</h1>
+        <p class="sub">Hanya membaca catatan aktif dan arsip. Isi catatan terkunci tidak pernah dibaca.</p>
+      </header>
+
+      <section id="kotak-pesan" class="kotak-pesan" aria-live="polite">
+        <div id="sapaan" class="sapaan">
+          <p>Mau cari apa di catatanmu?</p>
+          <div class="saran">
+            <button type="button" class="chip">Pengingat apa yang paling dekat?</button>
+            <button type="button" class="chip">Item checklist apa yang belum selesai?</button>
+            <button type="button" class="chip">Ringkas catatan yang disematkan</button>
+          </div>
+        </div>
+      </section>
+
+      <form id="form-chat" class="form-chat">
+        <label for="input-pesan" class="tersembunyi">Pesan untuk asisten</label>
+        <textarea id="input-pesan" rows="1" maxlength="2000" placeholder="Tulis pertanyaan tentang catatanmu" required></textarea>
+        <button type="submit" id="tombol-kirim" class="tombol-utama">Kirim</button>
+      </form>
+    </main>
+  </div>
+
+  <script src="/chat.js"></script>
+</body>
+</html>

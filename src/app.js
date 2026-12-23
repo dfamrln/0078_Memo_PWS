@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -15,6 +16,10 @@ app.disable('x-powered-by');
 app.use(require('./docs/swagger'));
 
 app.use(helmet());
+
+// Halaman Asisten Memo (public/chat.html). Di Vercel folder public dilayani langsung oleh CDN.
+app.use(express.static(path.join(__dirname, '..', 'public')));
+app.get('/chat', (req, res) => res.redirect('/chat.html'));
 app.use(cors());
 app.use(express.json());
 

@@ -3,7 +3,7 @@ const { fail } = require('../utils/response');
 
 // Asisten Memo: chatbot yang menjawab berdasarkan catatan milik user yang login.
 // Memakai OpenRouter (seperti Pertemuan 10) dengan respons streaming (Server-Sent Events).
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const OPENROUTER_URL = process.env.OPENROUTER_URL || 'https://openrouter.ai/api/v1/chat/completions';
 const MAX_MESSAGES = 20;
 const MAX_CONTENT = 2000;
 const MAX_CATATAN = 40;
