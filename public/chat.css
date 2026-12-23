@@ -178,6 +178,7 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
 .pesan.asisten { align-self: flex-start; padding: 0.25rem 0; }
 .pesan.asisten.menunggu::after { content: "Sedang membaca catatan\2026"; color: var(--tinta-pudar); }
 .pesan.galat { color: var(--merah); }
+.pesan code { font-size: 0.875em; background: var(--meja); padding: 0.05em 0.3em; border-radius: 3px; }
 
 .form-chat {
   display: flex;

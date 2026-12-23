@@ -142,6 +142,15 @@ function tampilkanChat() {
 }
 
 // ---------- Chat ----------
+// Markdown sederhana dari AI (**tebal**, *miring*, `kode`). Teks di-escape dulu agar aman dari HTML.
+function formatJawaban(teks) {
+  const aman = teks.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return aman
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*(?!\s)([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>');
+}
+
 function tambahPesan(peran, teks) {
   el('sapaan').hidden = true;
   const div = document.createElement('div');
@@ -188,7 +197,7 @@ async function kirim(teks) {
         if (potongan && potongan.error) throw new Error(potongan.error);
         jawaban += potongan;
         balasan.classList.remove('menunggu');
-        balasan.textContent = jawaban;
+        balasan.innerHTML = formatJawaban(jawaban);
         kotakPesan.scrollTop = kotakPesan.scrollHeight;
       }
     }
