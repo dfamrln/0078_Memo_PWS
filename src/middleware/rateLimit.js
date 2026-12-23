@@ -1,4 +1,4 @@
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { fail } = require('../utils/response');
 
 // Membatasi percobaan tebak password dan PIN. Penyimpanan di memori: di Vercel
@@ -26,4 +26,11 @@ const pinLimiter = limiter({
   message: 'Terlalu banyak percobaan PIN, coba lagi 5 menit lagi',
 });
 
-module.exports = { loginLimiter, pinLimiter };
+// Membatasi pemakaian kuota layanan AI
+const chatLimiter = limiter({
+  windowMinutes: 1,
+  max: 10,
+  message: 'Terlalu banyak pesan ke asisten, tunggu sebentar lalu coba lagi',
+});
+
+module.exports = { loginLimiter, pinLimiter, chatLimiter };

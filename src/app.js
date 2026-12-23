@@ -34,6 +34,7 @@ app.use('/api/checklist', require('./routes/checklistRoutes'));
 app.use('/api/pengingat', require('./routes/pengingatRoutes'));
 app.use('/api/pin', require('./routes/pinRoutes'));
 app.use('/api/template', require('./routes/templateRoutes'));
+app.use('/api/chat', require('./routes/chatRoutes'));
 
 app.use(notFound);
 app.use(errorHandler);
