@@ -111,7 +111,7 @@ async function chat(req, res) {
         Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
       },
       body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL || 'baidu/ernie-5.5-flash-preview:free',
+        model: process.env.OPENROUTER_MODEL || 'openrouter/free',
         messages: [
           { role: 'system', content: systemPrompt(user.nama, konteks) },
           ...messages.map((m) => ({ role: m.role, content: m.content.trim() })),
