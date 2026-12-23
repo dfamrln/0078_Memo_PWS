@@ -9,6 +9,7 @@ Seluruh spesifikasi mengacu pada **SRS Memo v1.2**.
 | Deployment (Vercel) | https://0078-memo-pws.vercel.app |
 | Swagger UI | https://0078-memo-pws.vercel.app/api-docs |
 | OpenAPI JSON | https://0078-memo-pws.vercel.app/openapi.json |
+| Asisten Memo (chatbot) | https://0078-memo-pws.vercel.app/chat |
 | ERD (Google Docs) | https://docs.google.com/document/d/19SfhMqpog2W4hlwZkotoZqA_lX7ZhL_qkVpAWhCVSwo/edit?usp=sharing |
 | Use Case Diagram (Google Docs) | https://docs.google.com/document/d/1WHNzLnJ4y5OCx_pvcH_DOnHcTnjG0ZrV-eSTFP8Q7Zo/edit?usp=sharing |
 | Aplikasi Android | [`0078_memo`](https://github.com/dfamrln/0078_memo) |
@@ -27,8 +28,9 @@ Repo ini adalah lanjutan dari [`0078_API_memo`](https://github.com/dfamrln/0078_
 | Node.js, Express, PostgreSQL, Sequelize | 8 model Sequelize dengan relasi `hasMany`, `belongsTo`, `belongsToMany` di `src/models` |
 | Keamanan | bcrypt (password dan PIN), JWT, `helmet`, rate limit login dan PIN, query berparameter |
 | Validasi dan error handling | Validasi per isian (400), 401, 403, 404, 409, 429, 500, error handler terpusat |
-| Swagger / OpenAPI | `/api-docs` dan `/openapi.json`, 32 operasi, skema request/response, Bearer token |
+| Swagger / OpenAPI | `/api-docs` dan `/openapi.json`, 33 operasi, skema request/response, Bearer token |
 | Deployment | Vercel + Supabase |
+| Chatbot (nilai tambah) | Asisten Memo di `/chat`: menjawab pertanyaan berdasarkan catatan user lewat `POST /api/chat` (OpenRouter, streaming) |
 | Environment variable | `.env.example`, kredensial tidak di-commit |
 
 ## Teknologi
@@ -90,8 +92,18 @@ Data milik pengguna lain dijawab **404**. Catatan terkunci dibuka dengan header 
 | POST | `/pin/reset` | Reset PIN dengan password akun |
 | GET / POST | `/template` | Daftar (`search`) dan buat template |
 | GET / PUT / DELETE | `/template/:id` | Detail, ubah, hapus template |
+| POST | `/chat` | Tanya Asisten Memo tentang catatan sendiri (Server-Sent Events) |
 
-Detail request, response, dan kode status ada di Swagger UI (`/api-docs`).
+Detail request, response, dan kode status ada di Swagger UI (`/api-docs`), 33 operasi.
+
+## Asisten Memo (Chatbot)
+
+Halaman `/chat` adalah chatbot yang menjawab pertanyaan tentang catatan milik user yang login, misalnya "Pengingat apa yang paling dekat?" atau "Item checklist apa yang belum selesai?".
+
+* **Backend:** `POST /api/chat` mengambil catatan user lewat Sequelize (catatan aktif dan arsip, label, checklist, pengingat aktif), menyusunnya menjadi konteks, lalu meneruskan pertanyaan ke OpenRouter dan mengirim jawabannya secara streaming (Server-Sent Events), seperti pada Pertemuan 10.
+* **Keamanan:** wajib login dan role `user`; isi catatan terkunci tidak pernah dikirim ke AI (hanya judulnya); catatan user lain tidak ikut; asisten hanya membaca dan tidak mengubah data; dibatasi 10 pesan per menit; API key hanya ada di server.
+* **Tampilan:** `public/chat.html`, `chat.css`, `chat.js`. Login dengan akun Memo, daftar catatan yang dibaca asisten di samping, dan jawaban muncul bertahap.
+* **Konfigurasi:** isi `OPENROUTER_API_KEY` di `.env` (lokal) dan di Environment Variables Vercel. Tanpa key, endpoint menjawab 503.
 
 ## Menjalankan di Lokal
 
@@ -105,7 +117,7 @@ Detail request, response, dan kode status ada di Swagger UI (`/api-docs`).
    ```bash
    npm run dev            # atau: npm start
    ```
-4. Buka `http://localhost:3000/api-docs`. Dari emulator Android, alamat laptop adalah `http://10.0.2.2:3000/`.
+4. Buka `http://localhost:3000/api-docs` untuk Swagger dan `http://localhost:3000/chat` untuk Asisten Memo. Dari emulator Android, alamat laptop adalah `http://10.0.2.2:3000/`.
 
 ## Pengujian
 
@@ -113,7 +125,8 @@ Detail request, response, dan kode status ada di Swagger UI (`/api-docs`).
 npm test
 ```
 
-* `tests/swagger.test.js`: tanpa database. Mengecek Swagger UI, kesesuaian 32 operasi OpenAPI dengan router, referensi schema, 401 tanpa token, 403 role lain, dan 404.
+* `tests/chat.test.js`: chatbot dengan OpenRouter tiruan (tanpa memakai kuota AI): validasi, 401, 503, isi konteks, catatan terkunci tidak bocor, streaming, dan 502.
+* `tests/swagger.test.js`: tanpa database. Mengecek Swagger UI, halaman chat, kesesuaian 33 operasi OpenAPI dengan router, referensi schema, 401 tanpa token, 403 role lain, dan 404.
 * `tests/api.test.js`: tes integrasi semua fitur. Hanya berjalan jika `TEST_DATABASE_URL` diisi. **Pakai database kosong khusus tes**, karena tabelnya dihapus dan dibuat ulang.
   ```bash
   TEST_DATABASE_URL=postgresql://postgres:pass@localhost:5432/memo_test DB_SSL=false npm test
@@ -130,7 +143,7 @@ npm test
 1. Vercel → **Storage** → **Create Database** → **Supabase**, region Singapore.
 2. Buat tabel: jalankan `database/schema.sql` di Supabase SQL Editor, atau `npm run db:init` dengan `DATABASE_URL` mengarah ke database itu.
 3. Vercel → **Add New → Project** → import repo ini. Framework Preset **Express**, Root Directory kosong.
-4. Environment Variables: `POSTGRES_URL` (atau `DATABASE_URL`), `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`.
+4. Environment Variables: `POSTGRES_URL` (atau `DATABASE_URL`), `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, dan `OPENROUTER_API_KEY` untuk chatbot.
 5. **Deploy**, lalu buka `/api/health` dan `/api-docs`.
 
 Entry point Vercel adalah `src/app.js` yang meng-export app Express.
@@ -155,3 +168,4 @@ Entry point Vercel adalah `src/app.js` yang meng-export app Express.
 * Tes otomatis dan skrip `npm run db:init`.
 * Deployment Vercel + Supabase (region Singapore), dokumentasi ERD dan Use Case.
 * Menyesuaikan dengan Spesifikasi API v2: verifikasi PIN per catatan (`catatan_id`), `jumlah_item` dan `item_selesai` di daftar catatan, `lampiran` hanya berubah jika dikirim, respons checklist dan PIN disamakan dengan backend aplikasi Android, koneksi database dengan keep-alive dan coba ulang.
+* Asisten Memo (chatbot): `POST /api/chat` dengan konteks catatan user, streaming dari OpenRouter, dan halaman `/chat`.

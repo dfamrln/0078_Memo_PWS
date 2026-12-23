@@ -345,6 +345,26 @@ const schemas = {
       warna: hex('#FBBC04'),
     },
   },
+  ChatRequest: {
+    type: 'object',
+    required: ['messages'],
+    properties: {
+      messages: {
+        type: 'array',
+        minItems: 1,
+        maxItems: 20,
+        description: 'Riwayat percakapan; pesan terakhir harus dari user',
+        items: {
+          type: 'object',
+          required: ['role', 'content'],
+          properties: {
+            role: { type: 'string', enum: ['user', 'assistant'] },
+            content: { type: 'string', maxLength: 2000 },
+          },
+        },
+      },
+    },
+  },
   IdData: { type: 'object', properties: { id: { type: 'integer', example: 5 } } },
 };
 
@@ -588,6 +608,34 @@ const paths = {
     }),
   },
 
+  // ---------------- Chatbot ----------------
+  '/chat': {
+    post: op('Chatbot', 'Tanya Asisten Memo tentang catatan sendiri (streaming)', {
+      description:
+        'Asisten menjawab berdasarkan catatan milik user yang login (aktif dan arsip, termasuk checklist dan pengingat aktif). ' +
+        'Isi catatan terkunci tidak pernah dikirim ke AI. Asisten hanya membaca, tidak mengubah data.\n\n' +
+        'Respons berupa **Server-Sent Events**: tiap potongan jawaban `data: "<teks>"`, diakhiri `data: [DONE]`. ' +
+        'Error sebelum streaming tetap memakai format JSON biasa. Swagger UI menampilkan seluruh stream setelah selesai; ' +
+        'tampilan chat ada di halaman `/chat`. Dibatasi 10 pesan per menit.',
+      security: BEARER,
+      requestBody: body(ref('ChatRequest'), { messages: [{ role: 'user', content: 'Pengingat apa yang paling dekat?' }] }),
+      responses: {
+        200: {
+          description: 'Jawaban streaming',
+          content: {
+            'text/event-stream': {
+              schema: { type: 'string' },
+              example: 'data: "Pengingat terdekat "\n\ndata: "ada di catatan Kuliah PWS."\n\ndata: [DONE]\n\n',
+            },
+          },
+        },
+        ...err(400, 429, ...USER_ERRORS),
+        502: { description: 'Layanan AI tidak tersedia', content: { 'application/json': { schema: ref('ErrorResponse') } } },
+        503: { description: 'Chatbot belum dikonfigurasi (OPENROUTER_API_KEY kosong)', content: { 'application/json': { schema: ref('ErrorResponse') } } },
+      },
+    }),
+  },
+
   // ---------------- Template ----------------
   '/template': {
     get: op('Template', 'Daftar template catatan', {
@@ -642,6 +690,7 @@ module.exports = {
     { name: 'Pengingat', description: 'CRUDS pengingat' },
     { name: 'PIN', description: 'PIN untuk mengunci catatan' },
     { name: 'Template', description: 'CRUDS template catatan' },
+    { name: 'Chatbot', description: 'Asisten Memo berbasis AI (OpenRouter), tampilan di /chat' },
   ],
   components: {
     securitySchemes: {
