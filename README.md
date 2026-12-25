@@ -169,3 +169,6 @@ Entry point Vercel adalah `src/app.js` yang meng-export app Express.
 * Deployment Vercel + Supabase (region Singapore), dokumentasi ERD dan Use Case.
 * Menyesuaikan dengan Spesifikasi API v2: verifikasi PIN per catatan (`catatan_id`), `jumlah_item` dan `item_selesai` di daftar catatan, `lampiran` hanya berubah jika dikirim, respons checklist dan PIN disamakan dengan backend aplikasi Android, koneksi database dengan keep-alive dan coba ulang.
 * Asisten Memo (chatbot): `POST /api/chat` dengan konteks catatan user, streaming dari OpenRouter, dan halaman `/chat`.
+
+### Minggu 7 (24 – 30 Desember 2026)
+* Memperbaiki petunjuk Asisten Memo untuk item checklist: mencentang lewat `PUT /checklist/{id}`, bukan `PUT /catatan/{id}`.
