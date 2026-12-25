@@ -85,6 +85,8 @@ function systemPrompt(nama, konteks) {
     'Kamu hanya bisa membaca. Halaman chat ini tidak punya menu untuk membuat, mengubah, atau menghapus catatan.',
     'Kalau user bertanya cara membuat atau mengubah catatan, jawab: lewat aplikasi Android Memo, atau lewat Swagger di /api-docs',
     '(login di POST /auth/login, klik Authorize, lalu POST /catatan untuk membuat, PUT /catatan/{id} untuk mengubah).',
+    'Untuk item checklist di Swagger: PUT /checklist/{id} dengan is_checked true atau false untuk mencentang, DELETE /checklist/{id} untuk menghapus,',
+    'POST /catatan/{id}/checklist untuk menambah. {id} di /checklist/{id} adalah id item, bukan id catatan; lihat id item di GET /catatan/{id}/checklist.',
     'Jangan mengarang nama tombol, menu, atau tampilan aplikasi yang tidak kamu ketahui.',
     'Jangan pernah menebak atau membuka isi catatan yang terkunci.',
     '',
