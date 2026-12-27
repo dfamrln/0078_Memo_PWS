@@ -172,3 +172,4 @@ Entry point Vercel adalah `src/app.js` yang meng-export app Express.
 
 ### Minggu 7 (24 – 30 Desember 2026)
 * Memperbaiki petunjuk Asisten Memo untuk item checklist: mencentang lewat `PUT /checklist/{id}`, bukan `PUT /catatan/{id}`.
+* Menyesuaikan Use Case Diagram dengan Web Service: menambah Asisten Memo dan reset PIN, menghapus lampiran foto, ekspor, dan impor yang hanya ada di aplikasi Android.
