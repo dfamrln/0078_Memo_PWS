@@ -101,7 +101,7 @@ Detail request, response, dan kode status ada di Swagger UI (`/api-docs`), 33 op
 Halaman `/chat` adalah chatbot yang menjawab pertanyaan tentang catatan milik user yang login, misalnya "Pengingat apa yang paling dekat?" atau "Item checklist apa yang belum selesai?".
 
 * **Backend:** `POST /api/chat` mengambil catatan user lewat Sequelize (catatan aktif dan arsip, label, checklist, pengingat aktif), menyusunnya menjadi konteks, lalu meneruskan pertanyaan ke OpenRouter dan mengirim jawabannya secara streaming (Server-Sent Events), seperti pada Pertemuan 10.
-* **Keamanan:** wajib login dan role `user`; isi catatan terkunci tidak pernah dikirim ke AI (hanya judulnya); catatan user lain tidak ikut; asisten hanya membaca dan tidak mengubah data; dibatasi 10 pesan per menit; API key hanya ada di server.
+* **Keamanan:** wajib login dan role `user`; isi catatan terkunci tidak pernah dikirim ke AI (hanya judulnya); catatan user lain tidak ikut; asisten hanya membaca dan tidak mengubah data; pertanyaan di luar catatan dan aplikasi Memo diarahkan untuk ditolak lewat system prompt; dibatasi 10 pesan per menit; API key hanya ada di server.
 * **Tampilan:** `public/chat.html`, `chat.css`, `chat.js`. Login dengan akun Memo, daftar catatan yang dibaca asisten di samping, dan jawaban muncul bertahap.
 * **Konfigurasi:** isi `OPENROUTER_API_KEY` di `.env` (lokal) dan di Environment Variables Vercel. Tanpa key, endpoint menjawab 503.
 
@@ -173,3 +173,4 @@ Entry point Vercel adalah `src/app.js` yang meng-export app Express.
 ### Minggu 7 (24 – 30 Desember 2026)
 * Memperbaiki petunjuk Asisten Memo untuk item checklist: mencentang lewat `PUT /checklist/{id}`, bukan `PUT /catatan/{id}`.
 * Menyesuaikan Use Case Diagram dengan Web Service: menambah Asisten Memo dan reset PIN, menghapus lampiran foto, ekspor, dan impor yang hanya ada di aplikasi Android.
+* Membatasi topik Asisten Memo pada catatan user dan cara memakai Memo, dengan jawaban penolakan yang seragam.
